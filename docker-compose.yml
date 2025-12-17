@@ -1,0 +1,46 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "YourStrong!Passw0rd"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserverdata:/var/opt/mssql
+      - ./db:/home
+    networks:
+      - tabalong-network
+
+  app:
+    build:
+      context: .
+      dockerfile: php83.Dockerfile
+    environment:
+      ACCEPT_EULA: 'Y'
+    volumes:
+      - ./app:/var/www/app
+    depends_on:
+      - sqlserver
+    networks:
+      - tabalong-network
+
+  nginx:
+    image: nginx:latest
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d
+      - ./app:/var/www/app
+    ports:
+      - "80:80"
+    depends_on:
+      - sqlserver
+      - app
+    networks:
+      - tabalong-network
+
+volumes:
+  sqlserverdata:
+
+networks:
+  tabalong-network:
+    driver: bridge
